@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Alpha Sport · Seguimiento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0D0E11; --surf:#15171C; --surf2:#1C1F26; --line:#2A2E37; --line2:#363B45;
+    --tx:#F4F5F7; --tx2:#C2C7D0; --muted:#878E9B;
+    --red:#E11D2A; --red-d:#9E1019; --red-bg:rgba(225,29,42,.13);
+    --good:#2FB36B; --good-bg:rgba(47,179,107,.14);
+    --warn:#E0A82E; --warn-bg:rgba(224,168,46,.14);
+    --bad:#E1483A; --bad-bg:rgba(225,72,58,.14);
+    --r:14px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  body{font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--tx); font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;}
+  .app{max-width:440px; margin:0 auto; min-height:100vh; background:var(--bg); display:flex; flex-direction:column; position:relative;}
+  .mosaic{height:6px; background:repeating-linear-gradient(90deg,var(--red) 0 7px,var(--red-d) 7px 14px); flex-shrink:0;}
+  h1,h2,h3,.osw{font-family:'Oswald',sans-serif; letter-spacing:.4px;}
+
+  .top{background:var(--surf); padding:13px 16px; display:flex; align-items:center; gap:11px; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:6;}
+  .top .back{width:34px; height:34px; border:1px solid var(--line2); border-radius:9px; background:transparent; color:var(--tx); font-size:19px; display:none; align-items:center; justify-content:center; cursor:pointer;}
+  .top.sub .back{display:flex;}
+  .top .ti{flex:1; min-width:0;}
+  .top .ti .t{font-family:'Oswald'; font-weight:600; font-size:18px; text-transform:uppercase; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .top .ti .s{font-size:11.5px; color:var(--muted);}
+  .top .uchip{display:flex; align-items:center; gap:7px; cursor:pointer;}
+  .top .uav{width:34px; height:34px; border-radius:50%; background:var(--red-bg); color:var(--red); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; font-family:'Oswald';}
+
+  .scroll{flex:1; overflow-y:auto; padding:16px 15px 96px;}
+  .logo-svg{width:44px; height:44px; flex-shrink:0;}
+  .logo-lg{width:84px; height:84px;}
+
+  .sh{display:flex; align-items:center; gap:10px; margin:22px 2px 12px;}
+  .sh:first-child{margin-top:4px;}
+  .sh .bar{width:22px; height:14px; background:repeating-linear-gradient(90deg,var(--red) 0 4px,var(--red-d) 4px 8px); border-radius:2px; flex-shrink:0;}
+  .sh .tt{font-family:'Oswald'; font-weight:600; font-size:14px; letter-spacing:.8px; text-transform:uppercase;}
+  .sh .cnt{margin-left:auto; font-size:12px; color:var(--muted);}
+
+  .card{background:var(--surf); border:1px solid var(--line); border-radius:var(--r); padding:13px 14px; margin-bottom:10px;}
+  .row{display:flex; align-items:center; gap:12px; cursor:pointer;}
+  .row:active{opacity:.85;}
+  .av{width:44px; height:44px; border-radius:12px; background:var(--red-bg); color:var(--red); display:flex; align-items:center; justify-content:center; font-weight:700; font-family:'Oswald'; font-size:16px; flex-shrink:0;}
+  .row .nm{font-weight:600; font-size:15px;}
+  .row .mt{font-size:12.5px; color:var(--muted);}
+  .chev{color:var(--muted); font-size:20px;}
+  .flag{display:inline-flex; gap:4px; align-items:center; font-size:11px; font-weight:600; padding:2px 8px; border-radius:20px; background:var(--warn-bg); color:var(--warn); margin-top:4px;}
+  .asis{font-family:'Oswald'; font-weight:600; font-size:13px; padding:3px 9px; border-radius:8px; text-align:center; min-width:46px;}
+  .asis small{display:block; font-size:8.5px; font-weight:500; font-family:'Inter'; opacity:.85; letter-spacing:.3px;}
+
+  .alert{display:flex; gap:10px; background:var(--warn-bg); border:1px solid rgba(224,168,46,.3); border-radius:var(--r); padding:11px 13px; margin-bottom:14px;}
+  .alert .ic{color:var(--warn); font-size:17px;}
+  .alert .x{font-size:13px; color:#F0CE83;} .alert .x b{color:var(--warn);}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;}
+  .m{background:var(--surf); border:1px solid var(--line); border-radius:var(--r); padding:11px 12px;}
+  .m .l{font-size:11.5px; color:var(--muted); margin-bottom:3px;}
+  .m .v{font-family:'Oswald'; font-size:22px; font-weight:600; line-height:1;}
+  .m .v small{font-size:12px; color:var(--muted); font-weight:500;}
+  .m .d{font-size:11.5px; font-weight:600; margin-top:4px;}
+  .up{color:var(--bad);} .dn{color:var(--good);} .nu{color:var(--muted);}
+
+  .kv{display:flex; padding:7px 0; border-bottom:1px solid var(--line); font-size:13.5px; gap:10px;}
+  .kv:last-child{border-bottom:0;}
+  .kv .k{color:var(--muted); width:42%; flex-shrink:0;}
+  .kv .v{color:var(--tx); font-weight:500;}
+  .kv .v.warnv{color:var(--warn);}
+  .pill{display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; padding:4px 11px; border-radius:20px; background:var(--red-bg); color:#FF8A82;}
+
+  .chart{background:var(--surf); border:1px solid var(--line); border-radius:var(--r); padding:14px 12px 10px; margin-bottom:10px;}
+  .chart .ct{font-size:11.5px; color:var(--muted); margin-bottom:10px; display:flex; justify-content:space-between;}
+  .bars{display:flex; align-items:flex-end; gap:6px; height:110px;}
+  .bcol{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:5px; height:100%;}
+  .bval{font-family:'Oswald'; font-size:11px; font-weight:600; color:var(--muted);}
+  .bcol.last .bval{color:var(--red);}
+  .bbar{width:64%; min-height:4px; border-radius:5px 5px 0 0; background:var(--line2);}
+  .bcol.last .bbar{background:var(--red);}
+  .bx{font-size:9.5px; color:var(--muted);}
+
+  .day{margin-bottom:10px;}
+  .day .dn{font-family:'Oswald'; font-weight:600; font-size:13px; text-transform:uppercase; color:var(--tx2); letter-spacing:.6px; margin:0 2px 5px;}
+  .blk{background:var(--surf); border:1px solid var(--line); border-left:3px solid var(--red); border-radius:10px; padding:9px 12px; margin-bottom:6px; display:flex; align-items:center; gap:11px;}
+  .blk .hr{font-family:'Oswald'; font-weight:600; font-size:13px; color:var(--red); min-width:96px;}
+  .blk .fo{flex:1; font-size:13.5px;}
+  .blk .del{color:var(--muted); cursor:pointer; font-size:16px;}
+  .empty{color:var(--muted); font-size:13px; text-align:center; padding:18px; border:1px dashed var(--line2); border-radius:var(--r);}
+
+  .ses{background:var(--surf); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px;}
+  .ses .h{display:flex; align-items:center; gap:10px;}
+  .ses .dt{font-weight:600; font-size:13px; min-width:50px;}
+  .ses .ds{flex:1; font-size:13px; color:var(--tx2);}
+  .dots{display:flex; gap:3px;}
+  .dot{width:8px; height:8px; border-radius:50%; background:var(--line2);}
+  .dot.on{background:var(--red);}
+  .inc{margin-top:7px; font-size:12.5px; color:#F09B91; background:var(--bad-bg); border-radius:8px; padding:6px 9px;}
+  .vermas{text-align:center; font-family:'Oswald'; font-weight:600; font-size:13px; color:var(--red); letter-spacing:.5px; padding:9px; border:1px solid var(--line2); border-radius:10px; cursor:pointer; margin-bottom:8px;}
+
+  .com{background:var(--surf); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:8px;}
+  .com .cd{font-size:11px; color:var(--muted); margin-bottom:2px;}
+  .com .ct{font-size:13.5px;}
+
+  .fg{margin-bottom:14px;}
+  .fl{display:block; font-size:12px; color:var(--muted); font-weight:500; margin-bottom:5px;}
+  input,textarea,select{width:100%; background:var(--surf2); border:1px solid var(--line2); border-radius:10px; padding:11px 12px; font-family:inherit; font-size:15px; color:var(--tx); outline:none;}
+  input::placeholder,textarea::placeholder{color:#5C636F;}
+  input:focus,textarea:focus,select:focus{border-color:var(--red); box-shadow:0 0 0 3px var(--red-bg);}
+  select{appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23878E9B' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center;}
+  .c2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .c3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;}
+  .cmp{font-size:11.5px; font-weight:600; margin-top:4px; display:block;}
+  .hint{font-size:11px; color:var(--muted); margin-top:4px; display:block;}
+
+  .imcbox{background:var(--red-bg); border:1px solid rgba(225,29,42,.3); border-radius:var(--r); padding:12px 14px; display:flex; align-items:center; gap:14px; margin:6px 0 16px;}
+  .imcbox .l{font-size:11.5px; color:#FF8A82; font-weight:600;}
+  .imcbox .v{font-family:'Oswald'; font-size:26px; font-weight:700; color:var(--red); line-height:1;}
+  .imcbox .cat{flex:1; text-align:right; font-size:12px; color:#FFB3AD;}
+
+  .picker{display:flex; gap:7px;}
+  .pk{flex:1; padding:11px 0; border:1px solid var(--line2); border-radius:10px; text-align:center; font-family:'Oswald'; font-weight:600; font-size:16px; color:var(--tx2); cursor:pointer; background:var(--surf2);}
+  .pk.sel{background:var(--red); border-color:var(--red); color:#fff;}
+
+  .tgl{display:flex; align-items:center; justify-content:space-between; background:var(--surf2); border:1px solid var(--line2); border-radius:10px; padding:11px 13px; cursor:pointer;}
+  .tgl .t{font-weight:600; font-size:14px;}
+  .sw{width:44px; height:26px; border-radius:20px; background:var(--line2); position:relative; transition:.15s; flex-shrink:0;}
+  .sw::after{content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:.15s;}
+  .tgl.on .sw{background:var(--bad);} .tgl.on .sw::after{left:21px;}
+
+  .btns{display:flex; gap:9px; margin-top:18px;}
+  .btn{flex:1; padding:13px; border-radius:12px; border:1px solid var(--line2); background:var(--surf2); color:var(--tx); font-family:'Oswald'; font-weight:600; font-size:15px; letter-spacing:.4px; text-transform:uppercase; cursor:pointer;}
+  .btn:active{opacity:.85;}
+  .btn.pri{background:var(--red); border-color:var(--red); color:#fff;}
+  .btn.full{width:100%;}
+
+  .nav{position:sticky; bottom:0; background:var(--surf); border-top:1px solid var(--line); display:flex; z-index:6;}
+  .ni{flex:1; padding:9px 0 11px; text-align:center; color:var(--muted); cursor:pointer;}
+  .ni .ic{font-size:21px; display:block;}
+  .ni .lb{font-size:10.5px; font-weight:600; margin-top:1px; font-family:'Oswald'; letter-spacing:.4px;}
+  .ni.on{color:var(--red);}
+
+  .login{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:30px 26px; text-align:center;}
+  .login .brand{font-family:'Oswald'; font-weight:700; font-size:30px; text-transform:uppercase; letter-spacing:1px; margin:14px 0 2px;}
+  .login .brand .r{color:var(--red);}
+  .login .tag{font-size:12.5px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; margin-bottom:30px;}
+  .login .form{width:100%; text-align:left;}
+  .login input{margin-bottom:11px;}
+  .login .err{color:var(--bad); font-size:13px; margin:2px 0 10px; min-height:18px; text-align:center;}
+  .gear{position:absolute; top:16px; right:16px; color:var(--muted); font-size:20px; cursor:pointer; z-index:8;}
+
+  .toast{position:fixed; left:50%; bottom:86px; transform:translateX(-50%) translateY(16px); background:#fff; color:#111; padding:11px 18px; border-radius:30px; font-size:13.5px; font-weight:600; opacity:0; pointer-events:none; transition:.25s; z-index:30; white-space:nowrap;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .hidden{display:none !important;}
+  .ro-note{font-size:11.5px; color:var(--muted); background:var(--surf2); border-radius:8px; padding:8px 10px; margin-bottom:12px; text-align:center;}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+function logoSVG(cls){
+  return '<svg class="'+cls+'" viewBox="0 0 48 48" fill="none" aria-hidden="true">'
+    +'<polygon points="24,3 42,13 42,35 24,45 6,35 6,13" fill="none" stroke="#E11D2A" stroke-width="2.4"/>'
+    +'<rect x="14.5" y="22.4" width="19" height="3.2" rx="1.5" fill="#F4F5F7"/>'
+    +'<rect x="11" y="18.5" width="3.4" height="11" rx="1.5" fill="#E11D2A"/>'
+    +'<rect x="33.6" y="18.5" width="3.4" height="11" rx="1.5" fill="#E11D2A"/>'
+    +'<rect x="7.6" y="21" width="2.8" height="6" rx="1.4" fill="#F4F5F7"/>'
+    +'<rect x="37.6" y="21" width="2.8" height="6" rx="1.4" fill="#F4F5F7"/>'
+    +'</svg>';
+}
+
+var CFG = JSON.parse(localStorage.getItem('asCfg') || '{"url":"","code":"alpha-sport"}');
+var SESSION = JSON.parse(localStorage.getItem('asSession') || 'null');
+var DATA = JSON.parse(localStorage.getItem('asData') || 'null') || { usuarios:{ gustavo:{pass:'alpha123', rol:'entrenador', nombre:'Gustavo Millar'} }, alumnos:{}, version:0 };
+
+var DIAS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+var SLOTS_LV = ['08:30–10:00','10:00–11:30','11:30–13:00','13:00–14:30','14:30–16:00','16:00–17:30','17:30–19:00','19:00–20:30','20:30–22:00'];
+var SLOTS_SAB = ['09:00–10:30','10:30–12:00','12:00–13:30'];
+var view='login', curAlumno=null, stack=[];
+var app=document.getElementById('app');
+function saveLocal(){ localStorage.setItem('asData', JSON.stringify(DATA)); }
+function saveCfg(){ localStorage.setItem('asCfg', JSON.stringify(CFG)); }
+function saveSession(){ localStorage.setItem('asSession', JSON.stringify(SESSION)); }
+function nube(){ return !!CFG.url; }
+function toast(m){ var t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},1900); }
+function r1(n){ return Math.round(n*10)/10; }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function hoy(){ return new Date().toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit',year:'2-digit'}); }
+function parseFecha(f){ var m=String(f).match(/(\d{1,2})-(\d{1,2})-(\d{2,4})/); if(!m)return null; var y=+m[3]; if(y<100)y+=2000; return new Date(y,(+m[2])-1,+m[1]); }
+function imcCalc(peso,altCm){ var p=parseFloat(peso), a=parseFloat(altCm)/100; return (p>0&&a>0)? r1(p/(a*a)) : ''; }
+function imcCat(imc){ imc=parseFloat(imc); if(!imc) return ''; return imc<18.5?'Bajo peso':imc<25?'Normal':imc<30?'Sobrepeso':'Obesidad'; }
+
+/* ---------- NUBE ---------- */
+function cloudGet(params, cb){
+  var fn='__g'+Math.floor(Math.random()*1e9); var s=document.createElement('script'); var done=false;
+  var fin=function(res){ if(done)return; done=true; try{delete window[fn];}catch(e){} if(s.parentNode)s.parentNode.removeChild(s); cb(res); };
+  window[fn]=function(res){ fin(res||null); }; s.onerror=function(){ fin(null); };
+  var q=Object.keys(params).map(function(k){return k+'='+encodeURIComponent(params[k]);}).join('&');
+  s.src=CFG.url+'?'+q+'&callback='+fn+'&t='+Date.now(); document.body.appendChild(s);
+  setTimeout(function(){ fin(null); }, 12000);
+}
+function cloudPost(body){ try{ fetch(CFG.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}); }catch(e){} }
+function pushEstado(){ if(nube()) cloudPost({accion:'guardar', code:CFG.code, estado:DATA}); }
+function guardarTodo(){ DATA.version=Date.now(); saveLocal(); pushEstado(); }
+
+/* ---------- ROUTER ---------- */
+function go(v){ stack.push(view); view=v; render(); var sc=document.querySelector('.scroll'); if(sc)sc.scrollTop=0; }
+function back(){ view=stack.pop()||'home'; render(); }
+function home(){ stack=[]; view='home'; render(); }
+function shell(title, sub, body, showBack, navHtml){
+  var uav = SESSION ? (SESSION.rol==='entrenador'?'G':(SESSION.nombre||'A').charAt(0).toUpperCase()) : '';
+  return '<div class="mosaic"></div><div class="top '+(showBack?'sub':'')+'">'
+    +'<div class="back" onclick="back()">&#8592;</div>'
+    +(showBack?'':'<span style="margin-right:-2px">'+logoSVG('logo-svg')+'</span>')
+    +'<div class="ti"><div class="t">'+esc(title)+'</div><div class="s">'+esc(sub||'')+'</div></div>'
+    +(SESSION?'<div class="uchip" onclick="logout()"><div class="uav">'+uav+'</div></div>':'')
+    +'</div><div class="scroll">'+body+'</div>'+(navHtml||'');
+}
+
+/* ---------- LOGIN ---------- */
+function renderLogin(){
+  app.innerHTML='<div class="mosaic"></div><div class="gear" onclick="go(\'config\')">&#9881;</div>'
+    +'<div class="login">'+logoSVG('logo-lg')
+    +'<div class="brand">ALPHA <span class="r">SPORT</span></div>'
+    +'<div class="tag">Seguimiento de entrenamiento</div>'
+    +'<div class="form"><input id="lu" placeholder="Usuario" autocapitalize="none">'
+    +'<input id="lp" type="password" placeholder="Contraseña"><div class="err" id="lerr"></div>'
+    +'<button class="btn pri full" onclick="doLogin()">Ingresar</button></div>'
+    +'<div style="font-size:11px;color:var(--muted);margin-top:22px;">'+(nube()?'Conectado a la nube':'Modo local · configura la nube en &#9881;')+'</div></div>';
+}
+function doLogin(){
+  var u=(document.getElementById('lu').value||'').trim().toLowerCase(), p=document.getElementById('lp').value||'', err=document.getElementById('lerr');
+  if(!u||!p){ err.textContent='Escribe usuario y contraseña'; return; }
+  err.textContent='';
+  if(nube()){
+    err.textContent='Verificando…';
+    cloudGet({accion:'login', code:CFG.code, user:u, pass:p}, function(res){
+      if(res && res.ok){
+        SESSION={rol:res.rol, alumnoId:res.alumnoId, nombre:res.nombre, user:u}; saveSession();
+        if(res.rol==='entrenador'){ cloudGet({accion:'cargar', code:CFG.code}, function(r2){ if(r2&&r2.ok&&r2.estado){ DATA=r2.estado; saveLocal(); } home(); }); }
+        else { cloudGet({accion:'alumno', code:CFG.code, id:res.alumnoId}, function(r2){ if(r2&&r2.ok&&r2.alumno){ DATA.alumnos=DATA.alumnos||{}; DATA.alumnos[res.alumnoId]=r2.alumno; saveLocal(); } home(); }); }
+      } else err.textContent='Usuario o contraseña incorrectos';
+    });
+  } else {
+    var us=DATA.usuarios[u];
+    if(us && String(us.pass)===String(p)){ SESSION={rol:us.rol, alumnoId:us.alumnoId, nombre:us.nombre, user:u}; saveSession(); home(); }
+    else err.textContent='Usuario o contraseña incorrectos';
+  }
+}
+function logout(){ SESSION=null; localStorage.removeItem('asSession'); stack=[]; view='login'; render(); }
+
+/* ---------- CONFIG ---------- */
+function renderConfig(){
+  app.innerHTML=shell('Configurar nube','conexión con el motor',
+    '<div class="ro-note">Pega la URL del Apps Script (termina en /exec) y el código del gimnasio. Sin esto, la app funciona solo en este teléfono.</div>'
+    +'<div class="fg"><label class="fl">URL del motor (/exec)</label><input id="cu" value="'+esc(CFG.url)+'" placeholder="https://script.google.com/.../exec" autocapitalize="none"></div>'
+    +'<div class="fg"><label class="fl">Código del gimnasio</label><input id="cc" value="'+esc(CFG.code)+'" autocapitalize="none"></div>'
+    +'<div class="btns"><button class="btn" onclick="view=\'login\';render()">Volver</button><button class="btn pri" onclick="saveCfgUI()">Guardar</button></div>', true, '');
+}
+function saveCfgUI(){ CFG.url=(document.getElementById('cu').value||'').trim(); CFG.code=(document.getElementById('cc').value||'alpha-sport').trim(); saveCfg(); toast('Configuración guardada'); view='login'; render(); }
+
+function render(){
+  if(!SESSION){ renderLogin(); return; }
+  if(view==='config'){ renderConfig(); return; }
+  if(SESSION.rol==='entrenador') renderEntrenador(); else renderAlumno();
+}
+
+/* ---------- ASISTENCIA ---------- */
+function metaSemanal(a){ var d=parseInt(a.disponibilidad&&a.disponibilidad.dias); if(d>0)return d; if(a.horario&&a.horario.length)return a.horario.length; return 3; }
+function cumplimiento(a){
+  var now=new Date(), mes=now.getMonth(), anio=now.getFullYear();
+  var dist={}; (a.asistencias||[]).forEach(function(f){ var d=parseFecha(f); if(d&&d.getMonth()===mes&&d.getFullYear()===anio) dist[f]=1; });
+  var cnt=Object.keys(dist).length;
+  var esperado=metaSemanal(a)*4;
+  var pct=esperado?Math.min(100,Math.round(cnt/esperado*100)):0;
+  return {cnt:cnt, esperado:esperado, pct:pct};
+}
+function asisColor(p){ return p>=80?['var(--good-bg)','var(--good)']:p>=50?['var(--warn-bg)','var(--warn)']:['var(--bad-bg)','var(--bad)']; }
+function marcarAsistencia(a){ a.asistencias=a.asistencias||[]; var h=hoy(); if(a.asistencias.indexOf(h)<0){ a.asistencias.push(h); return true; } return false; }
+
+/* ---------- ENTRENADOR ---------- */
+function renderEntrenador(){
+  if(view==='crear') return formAlumno(null);
+  if(view==='editar') return formAlumno(curAlumno);
+  if(view==='ficha') return fichaEntrenador();
+  if(view==='medicion') return formMedicion();
+  if(view==='sesion') return formSesion();
+  if(view==='horario') return formHorario();
+  var ids=Object.keys(DATA.alumnos||{});
+  var aviso=ids.filter(function(id){ var s=DATA.alumnos[id].salud||{}; return s.restricciones||s.lesiones||s.medicamentos; }).length;
+  var body='';
+  if(aviso) body+='<div class="alert"><span class="ic">&#9888;</span><div class="x"><b>'+aviso+' con condiciones médicas.</b> Revisa su ficha antes de entrenar.</div></div>';
+  body+='<div class="sh"><span class="bar"></span><span class="tt">Alumnos</span><span class="cnt">'+ids.length+'</span></div>';
+  if(!ids.length) body+='<div class="empty">Aún no hay alumnos.<br>Toca "Nuevo" para ingresar el primero.</div>';
+  ids.forEach(function(id){
+    var a=DATA.alumnos[id], s=a.salud||{}, c=cumplimiento(a), col=asisColor(c.pct);
+    var fl=(s.restricciones||s.lesiones||s.medicamentos)?'<div class="flag">&#9888; condición médica</div>':'';
+    body+='<div class="card row" onclick="abrirFicha(\''+id+'\')">'
+      +'<div class="av">'+iniciales(a.nombre)+'</div>'
+      +'<div style="flex:1"><div class="nm">'+esc(a.nombre)+'</div><div class="mt">'+esc(a.edad||'?')+' años · '+esc(a.objetivo||'sin objetivo')+'</div>'+fl+'</div>'
+      +'<div class="asis" style="background:'+col[0]+';color:'+col[1]+'">'+c.pct+'%<small>MES</small></div>'
+      +'</div>';
+  });
+  var nav='<div class="nav"><div class="ni '+(view==='home'?'on':'')+'" onclick="home()"><span class="ic">&#128101;</span><span class="lb">ALUMNOS</span></div>'
+    +'<div class="ni" onclick="go(\'crear\')"><span class="ic">&#10133;</span><span class="lb">NUEVO</span></div></div>';
+  app.innerHTML=shell('Alpha Sport', (nube()?'nube · ':'local · ')+'Gustavo Millar', body, false, nav);
+}
+function iniciales(n){ n=(n||'').trim().split(/\s+/); return ((n[0]||'').charAt(0)+(n[1]||'').charAt(0)).toUpperCase()||'?'; }
+function abrirFicha(id){ curAlumno=id; go('ficha'); }
+
+/* ---------- FORM ALUMNO ---------- */
+function formAlumno(id){
+  var a = id ? DATA.alumnos[id] : { salud:{},experiencia:{},habitos:{},mentalidad:{},disponibilidad:{},fisico:{},horario:[],sesiones:[],mediciones:[],asistencias:[],comidas:[] };
+  var s=a.salud||{}, ex=a.experiencia||{}, hb=a.habitos||{}, me=a.mentalidad||{}, di=a.disponibilidad||{}, fi=a.fisico||{};
+  function I(id,v,ph,type){ return '<input id="'+id+'" value="'+esc(v||'')+'" placeholder="'+(ph||'')+'" '+(type?'type="'+type+'"':'')+' autocapitalize="sentences">'; }
+  function T(id,v,ph){ return '<textarea id="'+id+'" rows="2" placeholder="'+(ph||'')+'">'+esc(v||'')+'</textarea>'; }
+  function SEL(id,val,opts){ return '<select id="'+id+'">'+opts.map(function(o){return '<option '+(o===val?'selected':'')+'>'+o+'</option>';}).join('')+'</select>'; }
+  var objetivos=['Bajar grasa','Ganar músculo','Aumentar fuerza','Mejorar condición física','Rehabilitación','Preparación deportiva','Salud','Otro'];
+
+  var body=''
+  +'<div class="sh"><span class="bar"></span><span class="tt">Datos personales</span></div>'
+  +'<div class="fg"><label class="fl">Nombre completo</label>'+I('f_nombre',a.nombre,'Nombre y apellido')+'</div>'
+  +'<div class="c2"><div class="fg"><label class="fl">Edad</label>'+I('f_edad',a.edad,'','number')+'</div><div class="fg"><label class="fl">Teléfono personal</label>'+I('f_tel',a.telefono,'+56 9','tel')+'</div></div>'
+  +'<div class="fg"><label class="fl">Contacto de emergencia</label>'+I('f_emer',a.emergencia,'Nombre y teléfono')+'</div>'
+  +'<div class="c2"><div class="fg"><label class="fl">Ocupación</label>'+I('f_ocup',a.ocupacion,'Ej: oficina, terreno')+'</div><div class="fg"><label class="fl">Nivel de actividad</label>'+SEL('f_sed',a.sedentarismo||'Sedentario',['Sedentario','Inactivo físicamente','Activo físicamente'])+'</div></div>'
+
+  +'<div class="sh"><span class="bar"></span><span class="tt">Salud</span></div>'
+  +'<div class="fg"><label class="fl">Lesiones anteriores</label>'+T('f_les',s.lesiones,'Zona, cuándo, estado actual')+'</div>'
+  +'<div class="fg"><label class="fl">Enfermedades</label>'+T('f_enf',s.enfermedades,'')+'</div>'
+  +'<div class="fg"><label class="fl">Medicamentos</label>'+T('f_med',s.medicamentos,'')+'</div>'
+  +'<div class="fg"><label class="fl">Cirugías</label>'+T('f_cir',s.cirugias,'')+'</div>'
+  +'<div class="fg"><label class="fl">Restricciones médicas</label>'+T('f_rest',s.restricciones,'Ej: no impacto, controlar presión')+'</div>'
+
+  +'<div class="sh"><span class="bar"></span><span class="tt">Objetivo y motivación</span></div>'
+  +'<div class="fg"><label class="fl">Objetivo principal</label>'+SEL('f_obj',a.objetivo||'Salud',objetivos)+'</div>'
+  +'<div class="fg"><label class="fl">¿Qué te motivó a comenzar hoy?</label>'+T('f_motiv',a.motivacion,'')+'</div>'
+  +'<div class="fg"><label class="fl">¿Qué te gustaría lograr en 90 días?</label>'+T('f_meta',a.meta90,'')+'</div>'
+  +'<div class="c2"><div class="fg"><label class="fl">Kilos a subir/bajar</label>'+I('f_kilos',a.kilos,'')+'</div><div class="fg"><label class="fl">Zona a desarrollar</label>'+I('f_zonas',a.zonas,'')+'</div></div>'
+  +'<div class="fg"><label class="fl">Deporte o actividad a mejorar</label>'+I('f_dep',a.deporte,'')+'</div>'
+
+  +'<div class="sh"><span class="bar"></span><span class="tt">Experiencia previa</span></div>'
+  +'<div class="c2"><div class="fg"><label class="fl">¿Entrenó antes?</label>'+SEL('f_ex_ent',ex.entreno||'No',['Sí','No'])+'</div><div class="fg"><label class="fl">¿Dónde?</label>'+I('f_ex_don',ex.donde,'')+'</div></div>'
+  +'<div class="fg"><label class="fl">Tipo de entrenamiento</label>'+I('f_ex_tipo',ex.tipo,'')+'</div>'
+  +'<div class="c2"><div class="fg"><label class="fl">Lo que más le gustó</label>'+I('f_ex_gust',ex.gusto,'')+'</div><div class="fg"><label class="fl">Lo que menos</label>'+I('f_ex_no',ex.nogusto,'')+'</div></div>'
+  +'<div class="fg"><label class="fl">¿Por qué dejó de entrenar?</label>'+I('f_ex_dejo',ex.dejo,'')+'</div>'
+
+  +'<div class="sh"><span class="bar"></span><span class="tt">Hábitos</span></div>'
+  +'<div class="c2"><div class="fg"><label class="fl">Horas de sueño</label>'+I('f_hb_sue',hb.sueno,'')+'</div><div class="fg"><label class="fl">Agua al día</label>'+I('f_hb_agua',hb.agua,'')+'</div></div>'
+  +'<div class="fg"><label class="fl">¿Cómo describe su alimentación?</label>'+T('f_hb_alim',hb.alimentacion,'')+'</div>'
+  +'<div class="c3"><div class="fg"><label class="fl">Alcohol</label>'+I('f_hb_alc',hb.alcohol,'')+'</div><div class="fg"><label class="fl">Fuma</label>'+I('f_hb_fuma',hb.fuma,'')+'</div><div class="fg"><label class="fl">Hrs sentado</label>'+I('f_hb_sent',hb.sentado,'')+'</div></div>'
+
+  +'<div class="sh"><span class="bar"></span><span class="tt">Mentalidad y compromiso</span></div>'
+  +'<div class="fg"><label class="fl">¿Qué le cuesta más al entrenar?</label>'+I('f_me_cuesta',me.cuesta,'')+'</div>'
+  +'<div class="fg"><label class="fl">¿Qué le hace abandonar un plan?</label>'+I('f_me_aband',me.abandona,'')+'</div>'
+  +'<div class="fg"><label class="fl">¿Cómo reacciona sin resultados rápidos?</label>'+I('f_me_sinres',me.sinresultados,'')+'</div>'
+  +'<div class="fg"><label class="fl">¿Entrenador exigente o flexible?</label>'+SEL('f_me_exig',me.exigente||'Exigente',['Exigente','Flexible','Mixto'])+'</div>'
+  +'<div class="c3"><div class="fg"><label class="fl">Importancia (1-10)</label>'+I('f_me_imp',me.importancia,'','number')+'</div><div class="fg"><label class="fl">Compromiso (1-10)</label>'+I('f_me_comp',me.compromiso,'','number')+'</div><div class="fg"><label class="fl">Cambio (1-10)</label>'+I('f_me_camb',me.cambio,'','number')+'</div></div>'
+
+  +'<div class="sh"><span class="bar"></span><span class="tt">Disponibilidad</span></div>'
+  +'<div class="c3"><div class="fg"><label class="fl">Días/semana</label>'+I('f_di_dias',di.dias,'','number')+'</div><div class="fg"><label class="fl">Horario</label>'+I('f_di_hor',di.horario,'')+'</div><div class="fg"><label class="fl">Puntualidad (1-10)</label>'+I('f_di_punt',di.puntualidad,'','number')+'</div></div>'
+
+  +'<div class="sh"><span class="bar"></span><span class="tt">Físico inicial</span></div>'
+  +'<div class="ro-note">El IMC se calcula solo con peso y altura.</div>'
+  +'<div class="c2"><div class="fg"><label class="fl">Peso (kg)</label>'+I('f_fi_peso',fi.peso,'','number')+'</div><div class="fg"><label class="fl">Altura (cm)</label>'+I('f_fi_alt',fi.altura,'','number')+'</div></div>'
+  +'<div class="c3"><div class="fg"><label class="fl">Cintura</label>'+I('f_fi_cint',fi.cintura,'','number')+'</div><div class="fg"><label class="fl">Cadera</label>'+I('f_fi_cad',fi.cadera,'','number')+'</div><div class="fg"><label class="fl">Brazo</label>'+I('f_fi_brazo',fi.brazo,'','number')+'</div></div>'
+  +'<div class="c2"><div class="fg"><label class="fl">Pulso reposo</label>'+I('f_fi_pulso',fi.pulso,'','number')+'</div><div class="fg"><label class="fl">Presión</label>'+I('f_fi_pres',fi.presion,'118/76')+'</div></div>'
+
+  +'<div class="sh"><span class="bar"></span><span class="tt">Acceso del alumno</span></div>'
+  +'<div class="ro-note">Con esto el alumno entra a ver su ficha y agregar notas de alimentación.</div>'
+  +'<div class="c2"><div class="fg"><label class="fl">Usuario</label>'+I('f_user',a.user,'ej: camila','')+'</div><div class="fg"><label class="fl">Contraseña</label>'+I('f_pass',a.pass,'','')+'</div></div>'
+  +'<div class="btns"><button class="btn" onclick="back()">Cancelar</button><button class="btn pri" onclick="guardarAlumno(\''+(id||'')+'\')">Guardar alumno</button></div>';
+  app.innerHTML=shell(id?'Editar alumno':'Nuevo alumno', id?a.nombre:'evaluación inicial', body, true, '');
+}
+function val(id){ var e=document.getElementById(id); return e?e.value.trim():''; }
+function guardarAlumno(id){
+  var nombre=val('f_nombre'); if(!nombre){ toast('Falta el nombre'); return; }
+  var user=val('f_user').toLowerCase(), pass=val('f_pass');
+  var existing = id ? DATA.alumnos[id] : null;
+  var aid = id || ('al'+Date.now());
+  var a = existing || { id:aid, horario:[], sesiones:[], mediciones:[], asistencias:[], comidas:[] };
+  a.id=aid; a.nombre=nombre; a.edad=val('f_edad'); a.telefono=val('f_tel'); a.emergencia=val('f_emer'); a.ocupacion=val('f_ocup'); a.sedentarismo=val('f_sed');
+  a.salud={ lesiones:val('f_les'), enfermedades:val('f_enf'), medicamentos:val('f_med'), cirugias:val('f_cir'), restricciones:val('f_rest') };
+  a.objetivo=val('f_obj'); a.motivacion=val('f_motiv'); a.meta90=val('f_meta'); a.kilos=val('f_kilos'); a.zonas=val('f_zonas'); a.deporte=val('f_dep');
+  a.experiencia={ entreno:val('f_ex_ent'), donde:val('f_ex_don'), tipo:val('f_ex_tipo'), gusto:val('f_ex_gust'), nogusto:val('f_ex_no'), dejo:val('f_ex_dejo') };
+  a.habitos={ sueno:val('f_hb_sue'), agua:val('f_hb_agua'), alimentacion:val('f_hb_alim'), alcohol:val('f_hb_alc'), fuma:val('f_hb_fuma'), sentado:val('f_hb_sent') };
+  a.mentalidad={ cuesta:val('f_me_cuesta'), abandona:val('f_me_aband'), sinresultados:val('f_me_sinres'), exigente:val('f_me_exig'), importancia:val('f_me_imp'), compromiso:val('f_me_comp'), cambio:val('f_me_camb') };
+  a.disponibilidad={ dias:val('f_di_dias'), horario:val('f_di_hor'), puntualidad:val('f_di_punt') };
+  var peso=val('f_fi_peso'), alt=val('f_fi_alt');
+  var imc=imcCalc(peso,alt);
+  a.fisico={ peso:peso, altura:alt, imc:imc, cintura:val('f_fi_cint'), cadera:val('f_fi_cad'), brazo:val('f_fi_brazo'), pulso:val('f_fi_pulso'), presion:val('f_fi_pres') };
+  a.mediciones=a.mediciones||[];
+  if(!existing && parseFloat(peso)>0){ a.mediciones.push({fecha:hoy(), peso:parseFloat(peso), cintura:parseFloat(val('f_fi_cint'))||null, imc:imc}); }
+  a.user=user; a.pass=pass;
+  DATA.alumnos=DATA.alumnos||{}; DATA.alumnos[aid]=a;
+  if(user && pass){ Object.keys(DATA.usuarios).forEach(function(k){ if(DATA.usuarios[k].alumnoId===aid && k!==user) delete DATA.usuarios[k]; }); DATA.usuarios[user]={ pass:pass, rol:'alumno', alumnoId:aid, nombre:nombre }; }
+  guardarTodo(); curAlumno=aid; toast('Alumno guardado'); stack=stack.filter(function(v){return v!=='crear'&&v!=='editar';}); view='ficha'; render();
+}
+
+/* ---------- FICHA ENTRENADOR ---------- */
+function fichaEntrenador(){
+  var a=DATA.alumnos[curAlumno]; if(!a){ home(); return; }
+  var s=a.salud||{}, fi=a.fisico||{}, c=cumplimiento(a), col=asisColor(c.pct);
+  var cond=[s.lesiones&&'Lesión: '+s.lesiones, s.restricciones&&'Restricción: '+s.restricciones, s.medicamentos&&'Medicamento: '+s.medicamentos].filter(Boolean);
+  var alertBox = cond.length? '<div class="alert"><span class="ic">&#9888;</span><div class="x"><b>Antes de entrenar:</b> '+esc(cond.join(' · '))+'</div></div>':'';
+
+  var body=''
+  +'<div class="card" style="display:flex;align-items:center;gap:12px;cursor:default">'
+    +'<div class="av" style="width:50px;height:50px">'+iniciales(a.nombre)+'</div>'
+    +'<div style="flex:1"><div class="nm" style="font-size:17px;font-family:Oswald">'+esc(a.nombre)+'</div><div class="mt">'+esc(a.edad||'?')+' años · '+esc(a.ocupacion||'')+'</div></div>'
+    +'<span class="pill">&#127919; '+esc(a.objetivo||'')+'</span></div>'
+  + alertBox
+  +'<div class="grid2">'
+    + mcard('Peso', fi.peso||'—','kg', deltaPesoFromMed(a))
+    + mcard('IMC', fi.imc||'—','', '<span class="nu">'+(imcCat(fi.imc)||'')+'</span>')
+    + mcard('Cintura', fi.cintura||'—','cm', deltaCintFromMed(a))
+    + mcard('Pulso', fi.pulso||'—','lpm','<span class="nu">'+(fi.presion?'presión '+fi.presion:'')+'</span>')
+  +'</div>';
+
+  body+='<div class="sh"><span class="bar"></span><span class="tt">Asistencia del mes</span></div>'
+    +'<div class="card" style="cursor:default;display:flex;align-items:center;gap:14px">'
+    +'<div class="asis" style="font-size:20px;padding:8px 14px;background:'+col[0]+';color:'+col[1]+'">'+c.pct+'%</div>'
+    +'<div style="flex:1;font-size:13px;color:var(--tx2)">'+c.cnt+' de ~'+c.esperado+' días entrenados<br><span class="nu" style="font-size:11.5px">meta: '+metaSemanal(a)+' días/semana</span></div>'
+    +'<button class="btn pri" style="flex:0 0 auto;padding:10px 14px" onclick="asisHoy()">+ Hoy</button></div>';
+
+  body+='<div class="sh"><span class="bar"></span><span class="tt">Datos y contacto</span></div><div class="card" style="cursor:default">'+kv('Teléfono',a.telefono)+kv('Emergencia',a.emergencia)+kv('Ocupación',a.ocupacion)+kv('Actividad',a.sedentarismo)+'</div>';
+  body+='<div class="sh"><span class="bar"></span><span class="tt">Salud</span></div><div class="card" style="cursor:default">'+kv('Lesiones',s.lesiones)+kv('Enfermedades',s.enfermedades)+kv('Medicamentos',s.medicamentos,true)+kv('Cirugías',s.cirugias)+kv('Restricciones',s.restricciones,true)+'</div>';
+
+  var med=a.mediciones||[];
+  if(med.length>1){
+    body+='<div class="sh"><span class="bar"></span><span class="tt">Avance</span></div>';
+    body+=barChart('Peso (kg)', med.map(function(m){return m.peso;}), med.map(function(m){return m.fecha;}));
+    var cints=med.filter(function(m){return m.cintura;});
+    if(cints.length>1) body+=barChart('Cintura (cm)', cints.map(function(m){return m.cintura;}), cints.map(function(m){return m.fecha;}));
+  }
+
+  var me=a.mentalidad||{}, hb=a.habitos||{};
+  body+='<div class="sh"><span class="bar"></span><span class="tt">Perfil</span></div><div class="card" style="cursor:default">'+kv('Motivación',a.motivacion)+kv('Meta 90 días',a.meta90)+kv('Sueño',hb.sueno)+kv('Alimentación',hb.alimentacion)+kv('Compromiso',me.compromiso?me.compromiso+'/10':'')+kv('Estilo',me.exigente)+'</div>';
+
+  body+='<div class="sh"><span class="bar"></span><span class="tt">Horario semanal</span><span class="cnt" onclick="go(\'horario\')" style="cursor:pointer;color:var(--red)">editar</span></div>'+horarioHtml(a.horario,false);
+
+  body+='<div class="sh"><span class="bar"></span><span class="tt">Últimas sesiones</span></div>';
+  var ses=a.sesiones||[];
+  if(!ses.length) body+='<div class="empty">Sin sesiones aún</div>';
+  else {
+    ses.slice(0,3).forEach(function(se){ body+=sesHtml(se); });
+    if(ses.length>3){
+      body+='<div id="sesMore" class="hidden">'+ses.slice(3).map(sesHtml).join('')+'</div>';
+      body+='<div class="vermas" onclick="toggleSes(this)">+ Ver '+(ses.length-3)+' más</div>';
+    }
+  }
+
+  if(a.comidas&&a.comidas.length){
+    body+='<div class="sh"><span class="bar"></span><span class="tt">Notas de alimentación</span><span class="cnt">'+a.comidas.length+'</span></div>';
+    a.comidas.slice(0,6).forEach(function(co){ body+='<div class="com"><div class="cd">'+esc(co.fecha)+'</div><div class="ct">'+esc(co.nota)+'</div></div>'; });
+  }
+
+  body+='<div class="btns"><button class="btn" onclick="go(\'medicion\')">&#128207; Medición</button><button class="btn pri" onclick="go(\'sesion\')">&#10133; Sesión</button></div>'
+    +'<div class="btns" style="margin-top:9px"><button class="btn full" onclick="go(\'editar\')">Editar ficha completa</button></div>';
+  app.innerHTML=shell(a.nombre.split(' ')[0], 'ficha del alumno', body, true, '');
+}
+function toggleSes(el){ var m=document.getElementById('sesMore'); var hid=m.classList.toggle('hidden'); el.innerHTML = hid? '+ Ver más' : '− Ver menos'; }
+function asisHoy(){ var a=DATA.alumnos[curAlumno]; if(marcarAsistencia(a)){ guardarTodo(); toast('Asistencia marcada'); } else toast('Ya estaba marcada hoy'); render(); }
+function kv(k,v,warn){ if(!v) v='—'; return '<div class="kv"><div class="k">'+k+'</div><div class="v '+(warn&&v!=='—'?'warnv':'')+'">'+esc(v)+'</div></div>'; }
+function mcard(l,v,u,d){ return '<div class="m"><div class="l">'+l+'</div><div class="v">'+esc(v)+'<small> '+u+'</small></div><div class="d">'+d+'</div></div>'; }
+function deltaPesoFromMed(a){ var m=(a.mediciones||[]).filter(function(x){return x.peso;}); if(m.length<2)return '<span class="nu">inicial</span>'; var d=m[m.length-1].peso-m[m.length-2].peso; if(Math.abs(d)<0.05)return '<span class="nu">estable</span>'; var baja=d<0; return '<span class="'+(baja?'dn':'up')+'">'+(baja?'&#8600; ':'&#8599; +')+r1(d)+' kg</span>'; }
+function deltaCintFromMed(a){ var m=(a.mediciones||[]).filter(function(x){return x.cintura;}); if(m.length<2)return '<span class="nu">inicial</span>'; var d=m[m.length-1].cintura-m[m.length-2].cintura; if(Math.abs(d)<0.05)return '<span class="nu">estable</span>'; var baja=d<0; return '<span class="'+(baja?'dn':'up')+'">'+(baja?'&#8600; ':'&#8599; +')+r1(d)+' cm</span>'; }
+function barChart(titulo, valores, fechas){
+  valores=valores.slice(-8); fechas=fechas.slice(-8);
+  var mn=Math.min.apply(null,valores), mx=Math.max.apply(null,valores), rg=(mx-mn)||1;
+  var h='<div class="chart"><div class="ct"><span>'+titulo+'</span><span>'+r1(valores[0])+' &#8594; '+r1(valores[valores.length-1])+'</span></div><div class="bars">';
+  valores.forEach(function(v,i){ var ph=14+((v-mn)/rg)*78; var last=i===valores.length-1; var fx=(fechas[i]||'').slice(0,5);
+    h+='<div class="bcol'+(last?' last':'')+'"><div class="bval">'+r1(v)+'</div><div class="bbar" style="height:'+Math.round(ph)+'%"></div><div class="bx">'+fx+'</div></div>'; });
+  return h+'</div></div>';
+}
+function sesHtml(se){ var inc=se.inc?'<div class="inc">&#129657; '+esc(se.inc)+'</div>':''; var dots='<div class="dots">'; for(var i=1;i<=5;i++)dots+='<div class="dot'+(i<=se.animo?' on':'')+'"></div>'; dots+='</div>';
+  return '<div class="ses"><div class="h"><div class="dt">'+esc(se.fecha)+'</div><div class="ds">'+esc(se.hizo)+'</div>'+dots+'</div>'+inc+'</div>'; }
+
+/* ---------- MEDICIÓN ---------- */
+function formMedicion(){
+  var a=DATA.alumnos[curAlumno], fi=a.fisico||{};
+  function I(id,v){ return '<input id="'+id+'" type="number" inputmode="decimal" value="'+esc(v||'')+'">'; }
+  var body=''
+  +'<div class="sh"><span class="bar"></span><span class="tt">Básicos</span></div>'
+  +'<div class="c2"><div class="fg"><label class="fl">Peso (kg)</label>'+I('mp',fi.peso)+'<span class="cmp" id="cp"></span></div><div class="fg"><label class="fl">Altura (cm)</label>'+I('ma',fi.altura)+'<span class="hint">fija</span></div></div>'
+  +'<div class="sh"><span class="bar"></span><span class="tt">Medidas (cm)</span></div>'
+  +'<div class="c3"><div class="fg"><label class="fl">Cintura</label>'+I('mc',fi.cintura)+'<span class="cmp" id="cc2"></span></div><div class="fg"><label class="fl">Cadera</label>'+I('mcad',fi.cadera)+'</div><div class="fg"><label class="fl">Brazo</label>'+I('mb',fi.brazo)+'</div></div>'
+  +'<div class="sh"><span class="bar"></span><span class="tt">Signos</span></div>'
+  +'<div class="c2"><div class="fg"><label class="fl">Pulso reposo</label>'+I('mpu',fi.pulso)+'</div><div class="fg"><label class="fl">Presión</label><input id="mpr" value="'+esc(fi.presion||'')+'"></div></div>'
+  +'<div class="imcbox"><div><div class="l">IMC calculado</div><div class="v" id="iv">—</div></div><div class="cat" id="ic"></div></div>'
+  +'<div class="btns"><button class="btn" onclick="back()">Cancelar</button><button class="btn pri" onclick="guardarMedicion()">Guardar</button></div>';
+  app.innerHTML=shell('Nueva medición', a.nombre+' · '+hoy(), body, true, '');
+  ['mp','ma','mc'].forEach(function(id){ document.getElementById(id).addEventListener('input',recalcMed); });
+  recalcMed();
+}
+function recalcMed(){
+  var a=DATA.alumnos[curAlumno], fi=a.fisico||{};
+  var peso=parseFloat(v2('mp')), alt=parseFloat(v2('ma'))/100, cint=parseFloat(v2('mc'));
+  var imc=(peso>0&&alt>0)?peso/(alt*alt):NaN;
+  if(isNaN(imc)){ document.getElementById('iv').textContent='—'; document.getElementById('ic').textContent=''; }
+  else { document.getElementById('iv').textContent=imc.toFixed(1); document.getElementById('ic').innerHTML=imcCat(imc)+'<br>rango sano 18.5–24.9'; }
+  cmpI('cp',peso,parseFloat(fi.peso),' kg'); cmpI('cc2',cint,parseFloat(fi.cintura),' cm');
+}
+function v2(id){ var e=document.getElementById(id); return e?e.value:''; }
+function cmpI(elid,now,prev,u){ var el=document.getElementById(elid); if(!el)return; if(isNaN(now)||isNaN(prev)){el.className='cmp nu';el.textContent='';return;} var d=now-prev; if(Math.abs(d)<0.05){el.className='cmp nu';el.textContent='igual';return;} var baja=d<0; el.className='cmp '+(baja?'dn':'up'); el.innerHTML=(baja?'&#8600; ':'&#8599; +')+r1(d)+u; }
+function guardarMedicion(){
+  var a=DATA.alumnos[curAlumno];
+  var peso=v2('mp'), alt=v2('ma'), imc=imcCalc(peso,alt);
+  a.fisico={ peso:v2('mp'), altura:v2('ma'), imc:imc, cintura:v2('mc'), cadera:v2('mcad'), brazo:v2('mb'), pulso:v2('mpu'), presion:v2('mpr') };
+  var p=parseFloat(v2('mp')), ci=parseFloat(v2('mc'));
+  if(p>0){ a.mediciones=a.mediciones||[]; a.mediciones.push({fecha:hoy(), peso:p, cintura:ci||null, imc:imc}); if(a.mediciones.length>12)a.mediciones=a.mediciones.slice(-12); }
+  guardarTodo(); toast('Medición guardada'); back();
+}
+
+/* ---------- SESIÓN ---------- */
+var selAnimo=4, incOn=false;
+function formSesion(){
+  var a=DATA.alumnos[curAlumno]; selAnimo=4; incOn=false;
+  var body=''
+  +'<div class="sh"><span class="bar"></span><span class="tt">¿Cómo llegó hoy?</span></div>'
+  +'<div class="picker" id="pk">'+[1,2,3,4,5].map(function(n){return '<div class="pk'+(n===4?' sel':'')+'" onclick="setAnimo('+n+')">'+n+'</div>';}).join('')+'</div>'
+  +'<span class="hint">1 = agotado · 5 = pleno</span>'
+  +'<div class="fg" style="margin-top:16px"><label class="fl">¿Qué se trabajó?</label><textarea id="sh" rows="3" placeholder="Ej: pierna, sentadilla 4x10, 15 min bici"></textarea></div>'
+  +'<div class="tgl" id="it" onclick="togInc()"><div class="t">&#129657; ¿Hubo molestia o accidente?</div><div class="sw"></div></div>'
+  +'<div id="ib" class="hidden" style="margin-top:10px"><textarea id="si" rows="2" placeholder="Zona, en qué ejercicio, qué se hizo"></textarea></div>'
+  +'<div class="ro-note" style="margin-top:14px">Al guardar, este día queda marcado como asistencia.</div>'
+  +'<div class="btns"><button class="btn" onclick="back()">Cancelar</button><button class="btn pri" onclick="guardarSesion()">Guardar</button></div>';
+  app.innerHTML=shell('Registrar sesión', a.nombre+' · '+hoy(), body, true, '');
+}
+function setAnimo(n){ selAnimo=n; document.querySelectorAll('#pk .pk').forEach(function(p,i){ p.classList.toggle('sel',i+1===n); }); }
+function togInc(){ incOn=!incOn; document.getElementById('it').classList.toggle('on',incOn); document.getElementById('ib').classList.toggle('hidden',!incOn); }
+function guardarSesion(){
+  var a=DATA.alumnos[curAlumno];
+  var hizo=(v2('sh')||'').trim()||'Sesión registrada';
+  var inc=incOn?((v2('si')||'').trim()||'Molestia registrada'):null;
+  a.sesiones=a.sesiones||[]; a.sesiones.unshift({fecha:hoy(), animo:selAnimo, hizo:hizo, inc:inc});
+  marcarAsistencia(a);
+  guardarTodo(); toast('Sesión guardada'); back();
+}
+
+/* ---------- HORARIO ---------- */
+function slotsPara(dia){ return dia==='Sábado'?SLOTS_SAB:SLOTS_LV; }
+function formHorario(){
+  var a=DATA.alumnos[curAlumno]; a.horario=a.horario||[];
+  var diaSel=(window._hd||'Lunes');
+  var body='<div class="ro-note">Asigna los bloques fijos del gimnasio. Elige día y el horario (desde–hasta).</div>'
+  +'<div class="fg"><label class="fl">Día</label><select id="hd" onchange="cambiaDia()">'+DIAS.map(function(d){return '<option '+(d===diaSel?'selected':'')+'>'+d+'</option>';}).join('')+'</select></div>'
+  +'<div class="fg"><label class="fl">Horario (desde–hasta)</label><select id="hh">'+slotsPara(diaSel).map(function(sl){return '<option>'+sl+'</option>';}).join('')+'</select></div>'
+  +'<div class="fg"><label class="fl">Foco (opcional)</label><input id="hf" placeholder="Ej: Pierna, Push, Full body"></div>'
+  +'<button class="btn pri full" onclick="addBloque()">+ Agregar bloque</button>'
+  +'<div style="margin-top:18px">'+horarioHtml(a.horario,true)+'</div>'
+  +'<div class="btns"><button class="btn pri full" onclick="back()">Listo</button></div>';
+  app.innerHTML=shell('Horario semanal', a.nombre, body, true, '');
+}
+function cambiaDia(){ window._hd=document.getElementById('hd').value; var sel=document.getElementById('hh'); sel.innerHTML=slotsPara(window._hd).map(function(sl){return '<option>'+sl+'</option>';}).join(''); }
+function horarioHtml(horario, editable){
+  horario=horario||[];
+  if(!horario.length) return '<div class="empty">Sin horario definido aún</div>';
+  var byDay={}; horario.forEach(function(b,idx){ (byDay[b.dia]=byDay[b.dia]||[]).push(Object.assign({_i:idx},b)); });
+  var h='';
+  DIAS.forEach(function(d){ if(!byDay[d])return; h+='<div class="day"><div class="dn">'+d+'</div>';
+    byDay[d].sort(function(x,y){return (x.hora||'').localeCompare(y.hora||'');}).forEach(function(b){
+      h+='<div class="blk"><div class="hr">'+esc(b.hora||'')+'</div><div class="fo">'+esc(b.foco||'')+'</div>'+(editable?'<div class="del" onclick="delBloque('+b._i+')">&#10005;</div>':'')+'</div>'; });
+    h+='</div>'; });
+  return h;
+}
+function addBloque(){
+  var a=DATA.alumnos[curAlumno];
+  var dia=v2('hd'), hora=v2('hh'), foco=(v2('hf')||'').trim();
+  a.horario=a.horario||[];
+  if(a.horario.some(function(b){return b.dia===dia&&b.hora===hora;})){ toast('Ese bloque ya está'); return; }
+  a.horario.push({dia:dia, hora:hora, foco:foco||'Entrenamiento'});
+  guardarTodo(); formHorario();
+}
+function delBloque(i){ var a=DATA.alumnos[curAlumno]; a.horario.splice(i,1); guardarTodo(); formHorario(); }
+
+/* ---------- ALUMNO ---------- */
+function renderAlumno(){
+  var a=DATA.alumnos[SESSION.alumnoId];
+  if(view==='comidas') return alumnoComidas(a);
+  if(view==='horario_al') return alumnoHorario(a);
+  if(!a){ app.innerHTML=shell('Mi ficha','',(nube()?'<div class="empty">No se pudo cargar tu ficha. Revisa tu conexión.</div>':'<div class="empty">Ficha no disponible en este teléfono.</div>'),false,navAlumno('ficha')); return; }
+  var fi=a.fisico||{}, s=a.salud||{}, med=a.mediciones||[], c=cumplimiento(a);
+  var body=''
+  +'<div class="card" style="display:flex;align-items:center;gap:12px;cursor:default">'
+    +'<div class="av" style="width:50px;height:50px">'+iniciales(a.nombre)+'</div>'
+    +'<div style="flex:1"><div class="nm" style="font-size:17px;font-family:Oswald">'+esc(a.nombre)+'</div><div class="mt">'+esc(a.edad||'')+' años</div></div>'
+    +'<span class="pill">&#127919; '+esc(a.objetivo||'')+'</span></div>'
+  +'<div class="grid2">'
+    + mcard('Peso', fi.peso||'—','kg', deltaPesoFromMed(a))
+    + mcard('IMC', fi.imc||'—','','<span class="nu">'+(imcCat(fi.imc)||'')+'</span>')
+    + mcard('Cintura', fi.cintura||'—','cm', deltaCintFromMed(a))
+    + mcard('Asistencia', c.pct,'%','<span class="nu">este mes</span>')
+  +'</div>';
+  if(med.length>1){ body+='<div class="sh"><span class="bar"></span><span class="tt">Mi avance</span></div>'+barChart('Peso (kg)', med.map(function(m){return m.peso;}), med.map(function(m){return m.fecha;})); }
+  body+='<div class="sh"><span class="bar"></span><span class="tt">Mi meta</span></div><div class="card" style="cursor:default">'+kv('Objetivo',a.objetivo)+kv('Meta 90 días',a.meta90)+kv('Kilos',a.kilos)+'</div>';
+  if(s.restricciones||s.medicamentos){ body+='<div class="sh"><span class="bar"></span><span class="tt">Salud a considerar</span></div><div class="card" style="cursor:default">'+kv('Restricciones',s.restricciones)+kv('Medicamentos',s.medicamentos)+'</div>'; }
+  body+='<div class="btns"><button class="btn pri full" onclick="go(\'comidas\')">&#129367; Mis notas de alimentación</button></div>';
+  app.innerHTML=shell('Mi ficha', 'Alpha Sport', body, false, navAlumno('ficha'));
+}
+function navAlumno(active){
+  return '<div class="nav"><div class="ni '+(active==='ficha'?'on':'')+'" onclick="home()"><span class="ic">&#128100;</span><span class="lb">FICHA</span></div>'
+    +'<div class="ni '+(active==='horario'?'on':'')+'" onclick="view=\'horario_al\';render()"><span class="ic">&#128197;</span><span class="lb">HORARIO</span></div>'
+    +'<div class="ni '+(active==='comidas'?'on':'')+'" onclick="view=\'comidas\';render()"><span class="ic">&#129367;</span><span class="lb">COMIDAS</span></div></div>';
+}
+function alumnoHorario(a){ var body='<div class="sh"><span class="bar"></span><span class="tt">Mi horario semanal</span></div>'+horarioHtml(a&&a.horario,false); app.innerHTML=shell('Mi horario','Alpha Sport', body, false, navAlumno('horario')); }
+function alumnoComidas(a){
+  var body='<div class="ro-note">Anota lo que comes. Gustavo lo revisa para ayudarte a mejorar tu alimentación.</div>'
+    +'<div class="fg"><textarea id="cnota" rows="3" placeholder="Ej: desayuno avena con plátano, almuerzo pollo con arroz…"></textarea></div>'
+    +'<button class="btn pri full" onclick="addComida()">Agregar nota</button>'
+    +'<div class="sh"><span class="bar"></span><span class="tt">Mis notas</span><span class="cnt">'+((a&&a.comidas&&a.comidas.length)||0)+'</span></div>';
+  if(!a||!a.comidas||!a.comidas.length) body+='<div class="empty">Aún no agregas notas</div>';
+  else a.comidas.forEach(function(co){ body+='<div class="com"><div class="cd">'+esc(co.fecha)+'</div><div class="ct">'+esc(co.nota)+'</div></div>'; });
+  app.innerHTML=shell('Mi alimentación','Alpha Sport', body, false, navAlumno('comidas'));
+}
+function addComida(){
+  var a=DATA.alumnos[SESSION.alumnoId]; if(!a)return;
+  var nota=(v2('cnota')||'').trim(); if(!nota){ toast('Escribe algo primero'); return; }
+  a.comidas=a.comidas||[]; var item={fecha:hoy(), nota:nota}; a.comidas.unshift(item); saveLocal();
+  if(nube()) cloudPost({accion:'comida', code:CFG.code, alumnoId:SESSION.alumnoId, fecha:item.fecha, nota:nota});
+  toast('Nota agregada'); render();
+}
+
+render();
+</script>
+</body>
+</html>
